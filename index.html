@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Контакти</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#e8eaf0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 12px 32px}h1{font-size:26px;margin:4px 0 14px}
+form{background:#181b22;border:1px solid #2a2f3a;border-radius:12px;padding:16px;display:grid;gap:10px;margin-top:20px}
+input[type=password]{width:100%;padding:14px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#e8eaf0;font-size:22px;letter-spacing:6px;text-align:center}
+button{padding:13px;border:0;border-radius:10px;background:#4f8cff;color:#fff;font-size:17px;font-weight:600}
+label{color:#8b93a3;font-size:14px;display:flex;gap:8px;align-items:center}
+.err{color:#ff5c5c;min-height:1.2em;margin:0;text-align:center}
+ul{list-style:none;margin:0;padding:0}li{background:#181b22;border:1px solid #2a2f3a;border-radius:12px;padding:12px;margin-bottom:10px}
+.who{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.who b{font-size:17px}.who span{color:#8b93a3;font-variant-numeric:tabular-nums}
+.act{display:flex;flex-wrap:wrap;gap:6px}.act a{padding:9px 11px;border-radius:8px;text-decoration:none;color:#fff;font-size:14px;white-space:nowrap;text-align:center}
+.call{background:#2fbf71;flex:1 1 100%;font-size:16px!important;font-weight:600}.msg{background:#2a2f3a;flex:1}
+.lock{background:none;color:#8b93a3;font-size:14px;font-weight:400;padding:8px;margin-top:8px}
+@media(min-width:560px){.call{flex:0 0 auto}}
+</style></head><body><main><h1>Контакти</h1>
+<form id="f">
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN-код" aria-label="PIN-код" required>
+  <label><input id="remember" type="checkbox" checked> Запам'ятати на цьому телефоні</label>
+  <button type="submit">Відкрити</button>
+  <p id="err" class="err" role="alert"></p>
+</form>
+<ul id="list" hidden></ul>
+<button id="lockBtn" class="lock" type="button" hidden>Забути PIN на цьому телефоні</button>
+</main>
+<script>
+const DATA = {"iter":300000,"salt":"/21LTfjOcKB5HHoKkwA0cw==","iv":"EQit1skmq2/ClWsI","ct":"61FUvQ05yjLCwZmmS/BEqM2XPc0FxlKn/z9PghcVeh1c7XNuj9BgcQLAu7b8CUPXN0xNqnb/fINQDs2Xhxti/ZRJMQTWgqnXBdQMhtF8haGkMKuLMxw7UQT7nnBEMcUB+5sr461pIXHHExfZTr44buWk9bFeeikOW0ud+VcT/RFMVQsbCnAme4g21qVbWSNklDh9zMbviQBeighJas5+2wiOF6CjHs+IgJYa8RNP7hNZnaEiPl2BAs2gVqAaksiXmY3jHshP292nSOWWVss6SKlFk4pxqjCFdjYxo49NXf7b50YNJ0Q6ahv/uVZEDlDCELbCntcK++Dv15X7LPiSxRqCa6FCxEjtq+RY00gvoZV/U8zIKkGd50NuiW6lmr1znxndS9GjVsfx7KO7mHzZAIYal7vw1VCIzXxRdcYWV5plzDi/I2GajrfA430TbMnELAqy26o/4pYZGkhCFB9Ai1gg0v+28xFSzZQurwe6Ogjpr2IMGf84tR89askLNkARiWYzryDDtKDbKytpbBsd/g5NSccF7Gxge7WlW+MElq58qCthcPkVLWbeU2muU5GsvMtRvEzkZM/7VPJX4XRW6x+hzeXy9qZme2CarTO8OTCI8n9K+nwXfK3+ivf+JGXlqGX+3eEiNRjMhZ6kodnBT7rt9f9x+N9kWQoYPJUubqcmMOnVLYHE+KySQgWsppd4K/TDZFuBYUx/pE/lT4hAgbeHr24y63G9LHxfsr27XDlOvTGGKWeTJHfqJGoT5MYYhsmXjMXGcbA3FfJuoEeEkaAbSXJw461lPzELUhgvXXQ+1zOJ2UMRFMaJAjUxgTRB2k3yb/m48b+KvdkuH/64tpLWvbEfvMBPLcJ2PwAtk0t0yOvUKEbLpfV/zbTI+uB5ZIVeBEk6X6hUfP3O1M51wTg0s3qpOeWd653/mA=="};
+const KEY = 'kontakty.pin';
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function decrypt(pin) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(DATA.salt), iterations: DATA.iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(DATA.iv) }, key, b64(DATA.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) n.setAttribute(k, attrs[k]);
+  n.append(...kids);
+  return n;
+}
+function pretty(p) {
+  const m = p.match(/^\+380(\d{2})(\d{3})(\d{2})(\d{2})$/);
+  return m ? `+380 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
+}
+function show(items) {
+  const list = document.getElementById('list');
+  for (const { name, phone } of items) {
+    const d = phone.replace(/\D/g, '');
+    list.append(el('li', {},
+      el('div', { class: 'who' }, el('b', {}, name), el('span', {}, pretty(phone))),
+      el('div', { class: 'act' },
+        el('a', { class: 'call', href: 'tel:' + phone }, '📞 Подзвонити'),
+        el('a', { class: 'msg', href: 'viber://chat?number=%2B' + d }, 'Viber'),
+        el('a', { class: 'msg', href: 'https://t.me/+' + d }, 'Telegram'),
+        el('a', { class: 'msg', href: 'https://wa.me/' + d }, 'WhatsApp'),
+        el('a', { class: 'msg', href: 'sms:' + phone }, 'SMS'))));
+  }
+  document.getElementById('f').hidden = true;
+  list.hidden = false;
+  document.getElementById('lockBtn').hidden = !localStorage.getItem(KEY);
+}
+
+async function tryOpen(pin, remember) {
+  try {
+    const items = await decrypt(pin);
+    if (remember) localStorage.setItem(KEY, pin);
+    show(items);
+    return true;
+  } catch { return false; }
+}
+
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pin = document.getElementById('pin').value.trim();
+  const ok = await tryOpen(pin, document.getElementById('remember').checked);
+  if (!ok) { document.getElementById('err').textContent = 'Невірний PIN-код'; document.getElementById('pin').select(); }
+});
+document.getElementById('lockBtn').addEventListener('click', () => { localStorage.removeItem(KEY); location.reload(); });
+
+const saved = localStorage.getItem(KEY);
+if (saved) tryOpen(saved, true).then(ok => { if (!ok) localStorage.removeItem(KEY); });
+else document.getElementById('pin').focus();
+</script>
+</body></html>
