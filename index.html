@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>Контакти</title>
+<meta name="robots" content="noindex, nofollow"><title>Контакти і документи</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
 body{margin:0;background:#0f1115;color:#e8eaf0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -15,8 +15,16 @@ ul{list-style:none;margin:0;padding:0}li{background:#181b22;border:1px solid #2a
 .act{display:flex;flex-wrap:wrap;gap:6px}.act a{padding:9px 11px;border-radius:8px;text-decoration:none;color:#fff;font-size:14px;white-space:nowrap;text-align:center}
 .call{background:#2fbf71;flex:1 1 100%;font-size:16px!important;font-weight:600}.msg{background:#2a2f3a;flex:1}
 .lock{background:none;color:#8b93a3;font-size:14px;font-weight:400;padding:8px;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{flex:1;background:#181b22;border:1px solid #2a2f3a;color:#8b93a3;font-weight:500}
+.tabs button.on{background:#4f8cff;border-color:#4f8cff;color:#fff;font-weight:600}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:12px;color:#8b93a3;font-size:15px}
+.crumbs a{color:#4f8cff;text-decoration:none}.crumbs b{color:#e8eaf0}
+.row{display:flex;align-items:center;gap:10px;cursor:pointer}.row .ic{font-size:22px}.row .nm{flex:1;word-break:break-word}.row small{color:#8b93a3}
+.fileact{display:flex;gap:6px;margin-top:10px}.fileact a{flex:1;padding:10px;border-radius:8px;text-align:center;text-decoration:none;color:#fff;background:#2a2f3a;font-size:15px}
+.fileact a.open{background:#2fbf71;font-weight:600}.empty{color:#8b93a3;text-align:center;padding:20px}
 @media(min-width:560px){.call{flex:0 0 auto}}
-</style></head><body><main><h1>Контакти</h1>
+</style></head><body><main><h1 id="title">Контакти</h1>
+<nav class="tabs" id="tabs" hidden><button type="button" id="tC" class="on">📇 Контакти</button><button type="button" id="tD">📁 Документи</button></nav>
 <form id="f">
   <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN-код" aria-label="PIN-код" required>
   <label><input id="remember" type="checkbox" checked> Запам'ятати на цьому телефоні</label>
@@ -24,19 +32,22 @@ ul{list-style:none;margin:0;padding:0}li{background:#181b22;border:1px solid #2a
   <p id="err" class="err" role="alert"></p>
 </form>
 <ul id="list" hidden></ul>
+<div id="docs" hidden><div class="crumbs" id="crumbs"></div><ul id="dlist"></ul></div>
 <button id="lockBtn" class="lock" type="button" hidden>Забути PIN на цьому телефоні</button>
 </main>
 <script>
-const DATA = {"iter":300000,"salt":"t+yOsCOik9FoP37K4r6H4A==","iv":"r4AXAgBI4idl92pW","ct":"M8e/PodP5asNwPLq2uqUaV10Rm27RYSLNGgNRWF/Nb1ZQ7zmS7wgIvzXqmuhK5OKRjkcb/KrlKRPO14FEXP5qMfL4H9uY6n0NoeiomCNUREBr3ZIwavFPilJZoX2O2PX0+b6patccTugpE/aQpm9Q5J/CFOqfSTe53f/YzkfLFMnG7DrCJ5wltByMexSV8RQa7uqnc6vtFm+aKX4cpcWSEZLUKYJqdfzfX5LVfI3F+r+ZgtmSYwEmwWPwS1/SeT1OkjBzmCnNQCBWWgo3MqYQb109pb7cXwE/SiACLF2MYYQDp+lOOzkdgESrmxIALALKG/fT6KQmhelDwaw9kefVJxv3G9ouDl1Xngr08jfxWVDMwpLiqKwdog0Js9hDliD8ajc4ZW8f5orIdBZGCamDLyEcEWfRboj3UuBFVWDgWOs8TVtlXQnawlm3L0Fpx9if/t7zh8m19/moLqcVC2LHD6COIjy70w0ZsPgl9SkkJUrv4mcs9cWxRleZFVdzOkmq+b8oLwUSCQ/Qnh0LWpjqDy+Dq2SpBuQojuyK3kdv0MiPSY8sA4Xm4BT4KY16U94JHnQdgvTO87olW/E9/B12GeR/rw3Hcx4fj8D0j2LkUVyX95tp30KzE91i2St3hlbjw0cR7xDcoHOUu8D6ubcpBBgC23aW+LBoy70uJU/s/8QuGDQ/m3JzGn/3E3eXaJyhCyJjaOZZtDESy8+ExQ3lLGAVhhSqv46xM3eUn2Mc9F1Ypl34k1ap3gJ/WymG6gO2hBAl8IfRapTXdqh1BGqpy03S9jGXwV9XSUiBLCx11e9PsiMEZ5tMDrYACN7n50DhHxnTCKBznqQAAZYyOvxIaXdUFX4TCeXHPA5aEj4+Orvqt2qkj0EET+r3h0KppVXQ6eRKfzbzh1WaKKShWwMkPuPvjiupCOlAswgUymlmPlTDPE+e+YISiIilBeQe+218H4b6lwUO0Hwmzu7rz60Re1lZjyJdhuy/lJIHVXYjWkk1uMiHFbyy64aMEvB5q6y98BRAd9fah2yuuq8PnQb8/HQ+U+Zq5//UUcKdpGyTEuwn2rFp1wruiZXWFBYhFgTaDYT0C222Ka+ZYNM5ScQ8h0jW0kR3Z6VFC+8wy7+efky2Ha0rjyEvz6fNR/q3+vfXDbwxut224CK9DRlE3wUgLpx/7mBqzzzQBHIUfySUZgH"};
+const DATA = {"iter":300000,"salt":"2wQjemYnMb579utiNWhVJg==","iv":"PUmIfrcrNL/bYTP5","ct":"PhS4KJUFEfkg374BZOurTvAG8hJTr0xWLh2vu7hFF20Lf8nJHH1iboVj768syavFRLUzn2WIRqCo79fXwOfmbKZs9gTmt1HYlOcPJwz4Mv6cbQYjlr8RXbnJKHiAp7Yi7JB2y51aTmCNrMg+QBBMFMovbT8HabF+Pvqh7rvrsUA/SYhy6YFygmGxGPQ0MTNAonYQjaSzSbso/noaJUX7YMoOlxkjQGwcD06YEDtAZYyE3xa3xq0mMtnb6Ty4YXb4NX6k4YPQmOzjoAcDMV1F0Z2+NENlnlGqLTe1rhlS1Nyd8XLJIO7nhfY5rK+4MTQ3dSs4Ty/QfDE5sEQN43dvm8koh99YMd9AIdUUwuRKv2gffC7BFo4O0e5EDH+I8mFEIwYWJxc9YMS/Ve56G7/jP/JkgqcCANhPqqkhaf56wrcTZKPF5hqzFt8e3GoLqeNJPl5ZRj5QxOs5Je8JyZ74xB1b1yNgsPc8oswcw3c4rPtVsIRDunhwp6Q4hzFyEmbKv4SERD4MS76xU6Mno9M1X5Pz3RHQBNmJpask7V7m42MU5XqG9uMYxMFAUFqS0Q+WzLfzlA/rjzFGkYMHCdRy6qby5wFcJ86vovzperp7cjTvBvK+OdQ0F/5kXiy/+YtaUAbS0MlH722zGPzAdPyW6Kt11PhLeWCaJpfsFRHn/H3pVDUssMmMIQU7XbWBTXLJm7y0bPsU1zVZDNE4sigYxdtA8JIb8aYdI2Ie7R+5i8zkoeikjm/l4A9k6596tAFHGqMh39KPR36lz3FCK7lAEI5VBZDWHKHQMc5at9H+UBnTrtZZxsBHeT3zC//YClNvTw30eW7s3nt88sYCimEZuuM+ubqRMCru9Tui36C52m6TgA2cv5NlWGvSpH4rQNL7VNZPb0nxkOK0fc3e/NzvCVL6tt240gS4hcn93wJN4GMUZ9l2pQFA6luEmEcNyRt1HoPh4BH6Fzm/1Bzi5VPnVdXVoUZwzbdESRLYIgPzOZjTpbkhgHKAqHwhV6ffR90YS2rXTN9NzNnMWXHkt0V+xnsn7sCestbhZD1RbhRXMzwV4X07Zy4zcLk5yFmRmB8LKT5F4Y1NQ5sT13yjbxRA5nodwo/alC37STUURqNZL5Ls67+yBi6EGZaD+ucrjrMrg6117hJRjiq3NZXOGj2MkgDk2PCa2zGTXVuO142q4lB1r7Pd4K5yHcTWmrSLcLCM7WPcT3isSqM/YC3S8KLBwMoBDeGS/CBPcNYxvJVP1+M/TiV6QdW4z7Zft4qMFP3jo61GCACwPXgKMstx7xuqVR6jeGBTC5MB5xHsahW3wrwpMoVj49YPioF2VV7mJe04abPGgK5Wzpfl8pEAdjqX+5ha/Wty7iiLXM4I8BSaNMvqwIZCgj0eRUhrKvZQSA5AkTaJ6vhZIwYbH88lmWGpHS80SujuIZLicP00tf9gLrLTTpE+vp4kVatBu8nvqrIdtoAaO9d77dDXT7O6+R0ZJGo5vZI1VVw7S9Vnl9FzFkisG3nUrz8hpmvnELpfFtQTjwaCvBOvEnGrHatzmPyWJ57hUI2NMc2xErko5CNkMHSU39sHCgOhj0tVhVB00ULVWt2qbIhasl2D"};
 const KEY = 'kontakty.pin';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
+let FILEKEY = {};
 async function decrypt(pin) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(DATA.salt), iterations: DATA.iter, hash: 'SHA-256' },
     base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(DATA.iv) }, key, b64(DATA.ct));
-  return JSON.parse(new TextDecoder().decode(plain));
+  const d = JSON.parse(new TextDecoder().decode(plain));
+  return Array.isArray(d) ? { contacts: d, folders: [], files: [] } : d;
 }
 
 function el(tag, attrs, ...kids) {
@@ -49,9 +60,9 @@ function pretty(p) {
   const m = p.match(/^\+380(\d{2})(\d{3})(\d{2})(\d{2})$/);
   return m ? `+380 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
 }
-function show(items) {
+function show(data) {
   const list = document.getElementById('list');
-  for (const { name, phone } of items) {
+  for (const { name, phone } of data.contacts) {
     const d = phone.replace(/\D/g, '');
     list.append(el('li', {},
       el('div', { class: 'who' }, el('b', {}, name), el('span', {}, pretty(phone))),
@@ -64,14 +75,72 @@ function show(items) {
   }
   document.getElementById('f').hidden = true;
   list.hidden = false;
+  ROOT = { name: 'Документи', folders: data.folders || [], files: data.files || [] };
+  document.getElementById('tabs').hidden = false;
   document.getElementById('lockBtn').hidden = !localStorage.getItem(KEY);
 }
 
+let ROOT = null, PATH = [];
+const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', txt: 'text/plain',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+function size(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ'; }
+function tab(docs) {
+  document.getElementById('tC').classList.toggle('on', !docs);
+  document.getElementById('tD').classList.toggle('on', docs);
+  document.getElementById('list').hidden = docs;
+  document.getElementById('docs').hidden = !docs;
+  document.getElementById('title').textContent = docs ? 'Документи' : 'Контакти';
+  if (docs) renderDocs();
+}
+function renderDocs() {
+  const crumbs = document.getElementById('crumbs'), ul = document.getElementById('dlist');
+  crumbs.replaceChildren(); ul.replaceChildren();
+  const chain = [ROOT, ...PATH];
+  chain.forEach((n, i) => {
+    if (i) crumbs.append(' / ');
+    if (i === chain.length - 1) crumbs.append(el('b', {}, n.name));
+    else { const a = el('a', { href: '#' }, n.name); a.onclick = e => { e.preventDefault(); PATH = PATH.slice(0, i); renderDocs(); }; crumbs.append(a); }
+  });
+  const cur = chain[chain.length - 1];
+  for (const fo of cur.folders || []) {
+    const li = el('li', { class: 'row' }, el('span', { class: 'ic' }, '📁'), el('span', { class: 'nm' }, fo.name),
+      el('small', {}, String((fo.folders || []).length + (fo.files || []).length)));
+    li.onclick = () => { PATH.push(fo); renderDocs(); };
+    ul.append(li);
+  }
+  for (const fi of cur.files || []) {
+    const li = el('li', {}, el('div', { class: 'row' }, el('span', { class: 'ic' }, '📄'), el('span', { class: 'nm' }, fi.name), el('small', {}, size(fi.size))));
+    li.querySelector('.row').onclick = () => openFile(fi, li);
+    ul.append(li);
+  }
+  if (!ul.children.length) ul.append(el('li', { class: 'empty' }, 'Тут поки порожньо'));
+}
+async function openFile(fi, li) {
+  if (li.querySelector('.fileact')) return;
+  const box = el('div', { class: 'fileact' }, el('span', { class: 'empty' }, 'Завантажую…'));
+  li.append(box);
+  try {
+    if (!FILEKEY[fi.id]) {
+      const r = await fetch('f/' + fi.id + '.bin');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const key = await crypto.subtle.importKey('raw', b64(fi.key), 'AES-GCM', false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(fi.iv) }, key, await r.arrayBuffer());
+      const ext = fi.name.split('.').pop().toLowerCase();
+      FILEKEY[fi.id] = URL.createObjectURL(new Blob([plain], { type: MIME[ext] || 'application/octet-stream' }));
+    }
+    const url = FILEKEY[fi.id];
+    box.replaceChildren(el('a', { class: 'open', href: url, target: '_blank', rel: 'noopener' }, 'Відкрити'),
+      el('a', { href: url, download: fi.name }, 'Зберегти'));
+  } catch (e) { box.replaceChildren(el('span', { class: 'empty' }, 'Не вдалося відкрити: ' + e.message)); }
+}
+document.getElementById('tC').onclick = () => tab(false);
+document.getElementById('tD').onclick = () => tab(true);
+
 async function tryOpen(pin, remember) {
   try {
-    const items = await decrypt(pin);
+    const data = await decrypt(pin);
     if (remember) localStorage.setItem(KEY, pin);
-    show(items);
+    show(data);
     return true;
   } catch { return false; }
 }
