@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Контакти</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#e8eaf0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 12px 32px}h1{font-size:26px;margin:4px 0 14px}
+.err{color:#ff5c5c;min-height:1.2em;margin:0;text-align:center}
+ul{list-style:none;margin:0;padding:0}li{background:#181b22;border:1px solid #2a2f3a;border-radius:12px;padding:12px;margin-bottom:10px}
+.who{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.who b{font-size:17px}.who span{color:#8b93a3;font-variant-numeric:tabular-nums}
+.act{display:flex;flex-wrap:wrap;gap:6px}.act a{padding:9px 11px;border-radius:8px;text-decoration:none;color:#fff;font-size:14px;white-space:nowrap;text-align:center}
+.call{background:#2fbf71;flex:1 1 100%;font-size:16px!important;font-weight:600}.msg{background:#2a2f3a;flex:1}
+@media(min-width:560px){.call{flex:0 0 auto}}
+[hidden]{display:none!important}
+</style></head><body><main><h1>Контакти</h1>
+<p id="note" class="err" role="status"></p>
+<ul id="list" hidden></ul>
+</main>
+<script>
+const LINK = {"iv":"I8J/YLKNNF1fSwzM","ct":"aguytaQcC+271P7NHYvlZiC1p7coG6T1BAvr6HtyV/NyrQKYT7stPBBoTGtJ/0KxMgbg8vwlpiGdeyNBnMPn1uMy1VWNngZjXM98u2363K+F2GkQdrBqzd/YXK8wWlrz/KnbLA4YWIQI4oenv6c/+tN7itzyYRIogD8svEsmyDWE+ZiNVVTDAZ2fCx77yikCkZdecREkqxwpilN18hcRKtQ590Y4lertTE6VXnlCKY6ZEC89SnqIjDsuCIHYVl1lDJzCWbbNpBKGBD1aPt6cI9cHwBEgRgdOMg7gIQTVmXpy/N2VNPoHfcsOnl3WpZETkyTUJYp3Z63eYl5Fnkzoi69wMag39x4Wryv2URidmc9XACcrjkpaDHYDzdTkPRIzapnvMLHwSl+4Y4oAeRmveFNlTWORiSF5QgUHocPFKz3IMaNp1xGE6kT6P1tUgYeWGhEKIC33eHGKFK62l7UD2tJgR8p3h5wrKaiaH/zi6qI7Ul95SRMKTj0wg0+8cG237XsAQ0wZJfrf542LyBFBYi4u2adS2qsmEcX998sSioS5iWnS5O/zm4IQsU8aGFt3lGAubou4i5hsxsOCtrxwTVVQV8S+yOnxHq7RD66trMVZit3VcCf/yzzOGbZB65awKRGrn2QKbogxdu1+YSmgSWlJHtJ8jdyv1VwLnIIVvIHRISgRtYHkteR9vo9ZekXB+ukgohKk9znRRvn1svLmW1/3uGBNXDQqnDh5rIWVq8mPn6qftwAycKk3fWMydm7PPwk3aCUhjYs99rNqGwLvUdLYYxfIdWAKS/CWOq7VYwAjxO6xbngcOmFOuzuGZ3eY9CylWnfEVEKhkbtTOCMGOHbdihNss1lNKhLoZeAPKveQhW7uk6QWwOLz+yyPctJFOmYv7c6VzG0rq5jRbKwnqGQwiALdzKMYGg7CGtu4pqj1bSLn+mKzEVSAYAMWuBRSgS7tr3I7YueAr0b/EvRMJDiJCxZT01UMSty0m1Iy3mK6WLyK8qhV8IThZLure+TiICAcX3gykNhCzTvHAMLR/Zk35ob/eT4ii4o/CYDJEOkFdQe0h+Q2X7oZ7SF33U6tarUITErYeNZ6KHSaw0ydAuVW+PzhUZjw+lU56s6WhHDnL9HEVUkozf12BPARWvMJObmCMO20OuQofGe0s7nPpmeuf0gNWxOE8/uwWvehOu3k"};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function byLink(k) {
+  const raw = b64(k.replace(/-/g, '+').replace(/_/g, '/'));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(LINK.iv) }, key, b64(LINK.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) n.setAttribute(k, attrs[k]);
+  n.append(...kids);
+  return n;
+}
+function pretty(p) {
+  const m = p.match(/^\+380(\d{2})(\d{3})(\d{2})(\d{2})$/);
+  return m ? `+380 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
+}
+function show(items) {
+  const list = document.getElementById('list');
+  for (const { name, phone } of items) {
+    const d = phone.replace(/\D/g, '');
+    list.append(el('li', {},
+      el('div', { class: 'who' }, el('b', {}, name), el('span', {}, pretty(phone))),
+      el('div', { class: 'act' },
+        el('a', { class: 'call', href: 'tel:' + phone }, '📞 Подзвонити'),
+        el('a', { class: 'msg', href: 'viber://chat?number=%2B' + d }, 'Viber'),
+        el('a', { class: 'msg', href: 'https://t.me/+' + d }, 'Telegram'),
+        el('a', { class: 'msg', href: 'https://wa.me/' + d }, 'WhatsApp'),
+        el('a', { class: 'msg', href: 'sms:' + phone }, 'SMS'))));
+  }
+  list.hidden = false;
+}
+
+async function start() {
+  const k = location.hash.slice(1);
+  if (k) {
+    try { show(await byLink(k)); return; }
+    catch { document.getElementById('note').textContent = 'Посилання неповне або застаріле. Відскануйте мітку ще раз.'; }
+  }
+  else document.getElementById('note').textContent = 'Щоб побачити контакти, відскануйте мітку.';
+}
+addEventListener('hashchange', () => location.reload());
+localStorage.removeItem('kontakty.pin');
+start();
+</script>
+</body></html>
